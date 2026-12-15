@@ -1,0 +1,17 @@
+{
+  "checkpoint": {
+    "schema_version": 1,
+    "binding": {"instance":"https://multica.example","workspace":"demo","project":"exports","issue":"CSV-1"},
+    "operation_id":"op-1","previous_id":null,"attempt_id":"attempt-1",
+    "design_ref":{"id":"D","revision":4},"step":"empty-export",
+    "git_state":{"repository":"example/exports","commit":"0123456789abcdef0123456789abcdef01234567","local_changes":[]},
+    "evidence":[{"criterion":"CSV-01","check":"T1","commit":"0123456789abcdef0123456789abcdef01234567","outcome":"passed","source":"ci:run-1"}],
+    "blocker":null,"next_action":"Проверить строку заголовков в пустом CSV."
+  },
+  "plan":{"empty-export":["CSV-02"]},
+  "constraints":["Сохранить согласованный порядок колонок."],
+  "approval_ref":"approval-4",
+  "criteria":[
+    {"binding":{"instance":"https://multica.example","workspace":"demo","project":"exports","issue":"CSV-1"},"design_ref":{"id":"D","revision":4},"id":"CSV-02","text":"При пустой выборке вернуть строку заголовков."}
+  ]
+}

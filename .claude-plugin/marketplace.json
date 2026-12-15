@@ -1,0 +1,12 @@
+{
+  "name": "mbd-tools",
+  "owner": {
+    "name": "ADanMan"
+  },
+  "plugins": [
+    {
+      "name": "mbd",
+      "source": "./plugins/mbd"
+    }
+  ]
+}

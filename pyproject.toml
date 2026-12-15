@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multica-based-development"
+version = "0.1.0"
+description = "Project state and verified handoffs between coding harnesses on Multica"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+mbd = "mbd.cli:main"
+mbd-pass = "mbd.pass_cli:main"
+mbd-plan = "mbd.plan:main"
+mbd-approval = "mbd.approval:main"
+
+[tool.setuptools]
+packages = ["mbd"]
+
+[tool.setuptools.data-files]
+"share/multica-based-development/adapters/claude-code" = ["adapters/claude-code/SKILL.md"]
+"share/multica-based-development/adapters/codex" = ["adapters/codex/SKILL.md"]
+"share/multica-based-development/skills/handoff" = ["plugins/mbd/skills/handoff/SKILL.md"]
+"share/multica-based-development/skills/mbd-brainstorming" = ["plugins/mbd/skills/mbd-brainstorming/SKILL.md"]
+"share/multica-based-development/skills/mbd-verification-before-completion" = ["plugins/mbd/skills/mbd-verification-before-completion/SKILL.md"]
+"share/multica-based-development/skills/mbd-writing-plans" = ["plugins/mbd/skills/mbd-writing-plans/SKILL.md"]

@@ -1,0 +1,14 @@
+{
+  "name": "mbd",
+  "version": "0.1.0",
+  "description": "Resume and verify Multica tasks across Claude Code and Codex.",
+  "author": {
+    "name": "ADanMan"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Multica-based Development",
+    "shortDescription": "Resume and verify Multica tasks across Claude Code and Codex.",
+    "category": "Developer Tools"
+  }
+}

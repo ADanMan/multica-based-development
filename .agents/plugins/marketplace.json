@@ -1,0 +1,20 @@
+{
+  "name": "mbd-tools",
+  "interface": {
+    "displayName": "MBD Tools"
+  },
+  "plugins": [
+    {
+      "name": "mbd",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mbd"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
