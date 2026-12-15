@@ -69,8 +69,16 @@ class MulticaReader:
 
     def _json(self, *args, expected=dict):
         self._check_profile()
-        raw = self._execute(["--server-url", self.binding.instance, "--workspace-id",
-                             self.binding.workspace, *args, "--output", "json"])
+        command = ["--server-url", self.binding.instance, "--workspace-id",
+                   self.binding.workspace, *args, "--output", "json"]
+        try:
+            raw = self._execute(command)
+        except ReadError as exc:
+            # One retry for slow project and issue reads. Never replay a mutation.
+            if str(exc) != "timeout" or not (args[:2] in (("project", "get"), ("issue", "get"))
+                                              or args[:3] == ("issue", "comment", "list")):
+                raise
+            raw = self._execute(command)
         try:
             data = json.loads(raw)
         except ValueError as exc:

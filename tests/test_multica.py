@@ -64,6 +64,20 @@ class ReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ReadError, "invalid_revision"):
             self.setup_reader().read_linked("mbd.p1.doc", 0)
 
+    def test_retry_one_read_timeout_but_never_retry_writes(self):
+        exc = subprocess.TimeoutExpired([], 20)
+        reader = self.setup_reader(exc, ISSUE)
+        self.assertEqual(reader.read_task(), ISSUE)
+        self.assertEqual(self.run.call_args_list[1], self.run.call_args_list[2])
+        reader = self.setup_reader(exc, exc)
+        with self.assertRaisesRegex(ReadError, "timeout"):
+            reader.read_task()
+        self.assertEqual(self.run.call_count, 3)
+        reader = self.setup_reader(exc)
+        with self.assertRaisesRegex(ReadError, "timeout"):
+            reader.append_record("issue", "body", "key")
+        self.assertEqual(self.run.call_count, 2)
+
     def test_instance_profile_and_access(self):
         with self.assertRaisesRegex(ReadError, "invalid_profile"):
             MulticaReader("", BINDING)
