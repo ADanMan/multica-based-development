@@ -112,8 +112,12 @@ def share(api):
     """Append one Markdown snapshot and confirm the exact text through a fresh read."""
     issue, checkpoint, body = _snapshot(api)
     digest = hashlib.sha256(f"{issue}:{checkpoint}:{body}".encode()).hexdigest()
+    return append_verified(api, issue, body, "mbd-report-" + digest)
+
+
+def append_verified(api, issue, body, key):
     try:
-        row = api.append_record(issue, body, "mbd-report-" + digest)
+        row = api.append_record(issue, body, key)
         record_id = canonical_uuid(row.get("id"), "invalid_receipt")
         saved = api.read_record(issue, record_id)
     except ReadError as exc:

@@ -32,6 +32,7 @@ class MulticaReader:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", binding.issue):
             raise ReadError("invalid_issue")
         self.binding = binding
+        self.profile = profile
         self.prefix = ["multica", "--profile", profile]
         self.run = run
         self._verified = False
@@ -108,6 +109,19 @@ class MulticaReader:
             if isinstance(row, dict) and row.get("id") == record_id:
                 return row
         raise ReadError("missing_record")
+
+    def create_task(self, title, goal):
+        project = self._json("project", "get", self.binding.project)
+        if (project.get("id") != self.binding.project or
+                project.get("workspace_id") != self.binding.workspace or project.get("archived_at")):
+            raise ReadError("scope_mismatch")
+        try:
+            return self._json("issue", "create", "--project", self.binding.project,
+                              "--title", title, "--description", goal)
+        except ReadError as exc:
+            if str(exc) in UNCERTAIN_WRITE_ERRORS:
+                raise ReadError("unknown_outcome") from exc
+            raise
 
     def read_task(self):
         task = self._json("issue", "get", self.binding.issue)
