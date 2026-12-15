@@ -27,10 +27,17 @@ class PluginPackage(unittest.TestCase):
         files = data["tool"]["setuptools"]["data-files"]
         skills = ROOT / "plugins/mbd/skills"
         self.assertEqual({p.name for p in skills.iterdir() if p.is_dir()},
-                         {"handoff", "mbd-brainstorming", "mbd-writing-plans",
+                         {"mbd", "handoff", "mbd-brainstorming", "mbd-writing-plans",
                           "mbd-verification-before-completion"})
         for path in skills.glob("*/SKILL.md"):
             name = path.parent.name
             self.assertIn(f"name: {name}\n", path.read_text())
             self.assertEqual(files[f"share/multica-based-development/skills/{name}"],
                              [str(path.relative_to(ROOT))])
+
+    def test_opencode_command_is_in_package(self):
+        data = tomllib.loads((ROOT / "pyproject.toml").read_text())
+        files = data["tool"]["setuptools"]["data-files"]
+        command, = files["share/multica-based-development/opencode"]
+        self.assertEqual(command, ".opencode/commands/mbd.md")
+        self.assertIn("mbd --issue $ARGUMENTS share-report", (ROOT / command).read_text())

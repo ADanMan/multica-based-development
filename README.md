@@ -4,6 +4,18 @@
 
 Multica-based Development (MBD) is a way to work across coding tools without asking the next person or agent to reconstruct the project from chat history. You can plan in Claude Code, implement in Codex, review the diff in VS Code and check progress in Multica. The issue connects those steps.
 
+## One command to share the result
+
+Type `/mbd MSPD-13` in OpenCode. The command posts the latest verification table to that Multica issue and reads it back. No extra prompt is needed. The issue must already have an MBD checkpoint.
+
+![The actual OpenCode prompt with /mbd MSPD-13](docs/images/command.jpg)
+
+| OpenCode · command result | Multica · saved comment |
+| --- | --- |
+| ![OpenCode confirms publication and shows CSV-02 failed](docs/images/result.jpg) | ![Multica shows the verification report for the same commit](docs/images/saved.jpg) |
+
+The two screenshots show the same commit. CSV-01 passed. CSV-02 failed and stayed open. Sharing the report does not run tests, claim the issue or approve a plan. The operator controls which workspace and project the command can access.
+
 [How it works](#five-working-principles) · [Real walkthrough](docs/scenario.md) · [Try it offline](#try-it-offline) · [Install the plugin](#installation)
 
 ## Five working principles
@@ -14,7 +26,7 @@ Multica-based Development (MBD) is a way to work across coding tools without ask
 4. **Resume by ID.** The next person or agent reads the issue, checks the plan and verifies the checkout. They should not need your previous chat.
 5. **Bring evidence back.** Run the checks on the receiving machine. Record failures as well as successes. A successful handoff can still leave an open bug.
 
-## One task, three interfaces
+## Building MBD with MBD
 
 We used MBD to build a feature in this repository. A reviewer needed to see the outcome of a handoff without digging through JSON. The work became **MSPD-20**, a read-only Markdown report.
 
@@ -70,6 +82,20 @@ mbd --help
 
 On Debian, install python3-venv if necessary and use `sha256sum -c SHA256SUMS` if shasum is unavailable. Keep the unpacked marketplace directory and add the absolute path of .venv/bin to PATH when starting your harness.
 
+### OpenCode
+
+Run the following from the download directory. Replace the checkout path. The copy uses a new project command and preserves any existing file with the same name.
+
+```sh
+project=/absolute/path/to/your/checkout
+mkdir -p "$project/.opencode/commands"
+cp -n mbd-plugins/.opencode/commands/mbd.md "$project/.opencode/commands/mbd.md"
+```
+
+[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and enter one issue ID. Allow only the specific command you intend to run. The screenshot shows the registered command in OpenCode 1.19.6.
+
+![OpenCode suggests the installed /mbd command](docs/images/menu.jpg)
+
 ### Claude Code
 
 ```sh
@@ -87,6 +113,17 @@ codex plugin list
 ```
 
 Start a fresh session in your task checkout. In Claude Code, use `/mbd:handoff DEMO-12`. In Codex, select the mbd handoff skill and provide the issue ID. The plugin also includes skills for brainstorming, planning and verification alongside Superpowers. The handoff skill runs independently.
+
+### Publish from other interfaces
+
+For explicit publication, select the mbd skill in the plugin and supply one issue ID. In Claude Code the skill is namespaced as `/mbd:mbd`. The unqualified `/mbd` command shown above belongs to OpenCode. Any interface with shell access can call the CLI directly.
+
+```sh
+mbd --issue DEMO-12 report
+mbd --issue DEMO-12 share-report
+```
+
+The first command previews. The second writes a Markdown comment and checks the returned record against a fresh server read. Unchanged reports for the same checkpoint reuse an idempotency key. For an unknown outcome, check the issue before retrying. Only share criteria and commit references appropriate for the issue audience.
 
 ## Connect a project
 

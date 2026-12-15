@@ -1,5 +1,25 @@
 # How a task moves across interfaces
 
+## From a slash command to an issue comment
+
+We installed the project command in OpenCode on macOS and selected it in the command menu.
+
+![Native command suggestion](images/menu.jpg)
+
+The entire request was `/mbd MSPD-13`. The issue already contained a signed plan, a checkpoint and two verification receipts from the cross-device run.
+
+![Submitting only a slash command and an issue ID](images/command.jpg)
+
+OpenCode expanded the command and invoked `mbd --issue MSPD-13 share-report`. MBD read the latest checkpoint, matched the receipts and posted the summary to that same issue.
+
+![The command result in OpenCode](images/result.jpg)
+
+The Multica comment shows the same commit. The sender reported CSV-01 as passing. The receiving side verified CSV-01 and found CSV-02 failing. Repeating the operation with the same snapshot left one report comment.
+
+![The saved report in the Multica activity feed](images/saved.jpg)
+
+These are cropped screenshots of actual sessions. The report captures a point in time. Later commits require fresh verification.
+
 ## Build a feature in MBD itself
 
 A reviewer wanted to know which criteria passed without reading JSON comments. We used one Multica issue, MSPD-20, to track the new `mbd report` command.
@@ -28,7 +48,7 @@ The actual issue now shows both the software test outcome and the fixture result
 
 ### Apply the same pattern
 
-The two demo helpers are specific to our workspace. You can use the installed commands directly. Keep issue IDs, profiles and policies under operator control.
+The earlier read-issue and publish-report helpers are specific to our workspace. The released /mbd shortcut publishes a separate comment instead of updating an issue description. You can use the installed commands directly. Keep issue IDs, profiles and policies under operator control.
 
 ```sh
 mbd --issue "$issue" context --attempt-id "$attempt"

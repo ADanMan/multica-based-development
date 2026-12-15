@@ -16,6 +16,7 @@ def main(argv=None):
                   "checkpoint": (checkpoint.main, "save"), "latest": (checkpoint.main, "latest"),
                   "verify": (evidence.scoped_main, "verify"),
                   "report": (report.main, "report"),
+                  "share-report": (report.main, "share-report"),
                   "handoff": (transfer.main, "handoff"), "resume": (transfer.main, "resume")}
     parser.add_argument("operation", choices=operations)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)

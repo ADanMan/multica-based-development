@@ -133,3 +133,36 @@ class ReportTests(unittest.TestCase):
         changed = [previous, self.row(body)]
         self.api.read_roots.side_effect = [self.rows, self.rows, changed]
         self.assertIn("stale_checkpoint", self.render(status=1))
+
+    def test_share_and_confirm(self):
+        from mbd.report import share
+        def append(issue, body, key):
+            self.assertEqual(issue, ISSUE["id"])
+            self.assertTrue(key.startswith("mbd-report-"))
+            self.assertIn("Verification report", body)
+            return dict(self.row({}), content=body)
+
+        self.api.mock_add_spec(["read_task", "read_record", "read_roots", "binding", "append_record"])
+        self.api.append_record.side_effect = append
+        read = self.api.read_record.return_value
+        self.api.read_record.side_effect = lambda issue, key: (
+            read if key == read["id"] else dict(self.row({}), id=key, content=self.api.append_record.call_args.args[1]))
+        share(self.api)
+        share(self.api)
+        a, b = self.api.append_record.call_args_list
+        self.assertEqual(a, b)
+
+    def test_share_rejects_mismatched_readback(self):
+        from mbd.report import share, ReadError
+        self.api.mock_add_spec(["read_task", "read_record", "read_roots", "binding", "append_record"])
+        self.api.append_record.side_effect = lambda issue, body, key: dict(self.row({}), content=body)
+        with self.assertRaisesRegex(ReadError, "conflict"):
+            share(self.api)
+
+    def test_share_uncertain_write_never_claims_success(self):
+        from mbd.report import ReadError, share
+        self.api.mock_add_spec(["read_task", "read_record", "read_roots", "binding", "append_record"])
+        self.api.append_record.side_effect = ReadError("timeout")
+        with self.assertRaisesRegex(ReadError, "unknown_outcome"):
+            share(self.api)
+        self.api.append_record.assert_called_once()

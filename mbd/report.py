@@ -1,12 +1,13 @@
 """Show recorded verification outcomes for the latest checkpoint."""
 import argparse
+import hashlib
 import json
 import re
 import sys
 
 from .checkpoint import CheckpointStore
 from .contract import Binding, ContractError
-from .multica import MulticaReader, ReadError
+from .multica import MulticaReader, ReadError, UNCERTAIN_WRITE_ERRORS
 from .session import canonical_uuid
 
 
@@ -73,7 +74,7 @@ def _cell(value):
     return re.sub(r"([^\w\s-])", r"\\\1", " ".join(value.split()))
 
 
-def render(api):
+def _snapshot(api):
     points = CheckpointStore(api)
     latest = points.latest()
     point = latest["checkpoint"]
@@ -100,18 +101,42 @@ def render(api):
     for criterion, outcomes in results.items():
         lines.append(f"| {_cell(criterion)} | {_summary(outcomes)} | {_summary(sender[criterion])} |")
     lines.extend(["", "Informational only. This report grants no approval and claims no task."])
-    return "\n".join(lines)
+    return issue_id, latest["checkpoint_id"], "\n".join(lines)
+
+
+def render(api):
+    return _snapshot(api)[2]
+
+
+def share(api):
+    """Append one Markdown snapshot and confirm the exact text through a fresh read."""
+    issue, checkpoint, body = _snapshot(api)
+    digest = hashlib.sha256(f"{issue}:{checkpoint}:{body}".encode()).hexdigest()
+    try:
+        row = api.append_record(issue, body, "mbd-report-" + digest)
+        record_id = canonical_uuid(row.get("id"), "invalid_receipt")
+        saved = api.read_record(issue, record_id)
+    except ReadError as exc:
+        if str(exc) in UNCERTAIN_WRITE_ERRORS or str(exc) == "missing_record":
+            raise ReadError("unknown_outcome") from exc
+        raise
+    for item in (row, saved):
+        if (item.get("id") != record_id or item.get("issue_id") != issue
+                or item.get("content") != body or item.get("parent_id") is not None
+                or type(item.get("revision")) is not int or item["revision"] != 1):
+            raise ReadError("conflict")
+    return f"Saved and verified in Multica · {api.binding.issue}\n\n{body}"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, epilog="Example: mbd --issue DEMO-12 report")
     for name in ("profile", "instance", "workspace", "project", "issue"):
         parser.add_argument("--" + name, required=True)
-    parser.add_argument("command", choices=["report"])
+    parser.add_argument("command", choices=["report", "share-report"])
     args = parser.parse_args(argv)
     try:
         api = MulticaReader(args.profile, Binding(args.instance, args.workspace, args.project, args.issue))
-        print(render(api))
+        print(share(api) if args.command == "share-report" else render(api))
     except (ContractError, ReadError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 1
