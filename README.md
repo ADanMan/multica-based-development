@@ -26,7 +26,7 @@ The agent creates an issue, confirms the saved goal, inspects the files and reco
 | An issue ID followed by a request | Read that issue and its five most recent MBD notes. Continue there. |
 | Only an issue ID | Publish the previous verification report. This legacy operation requires an existing checkpoint. |
 
-Use `/mbd:mbd` in Claude Code. In Codex select the **mbd** skill with `$mbd` and add the same request. The harness chooses tools and asks for permissions as usual. The project configuration selects the destination. No CSV policy or signed checkpoint is needed for ordinary tasks.
+Use `/mbd:mbd` in Claude Code. In Codex type `$`, select the plugin skill **mbd:mbd** and add the same request. The harness chooses tools and asks for permissions as usual. The project configuration selects the destination. No CSV policy or signed checkpoint is needed for ordinary tasks.
 
 Each work note covers the goal, decisions, changes, checks, blockers and next action. The agent should include the actual answer, files or deliverables a teammate needs. Notes leave issue status unchanged. They do not replace formal approvals, signed handoffs or independent checks.
 

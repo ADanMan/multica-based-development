@@ -30,6 +30,12 @@ mbd --issue DEMO-21 note \
 
 MBD appends a Markdown comment and reads the saved record back. The confirmation verifies storage, not the truth of the agent's claims. Repeating an identical note on the same issue reuses an idempotency key. A new task has no such guarantee. The CLI cannot detect every duplicate.
 
+## Limit the write scope
+
+Review the harness permission prompt. Allow creation for a new request and approve notes only for the ID returned by that creation. For follow-ups, limit reads and notes to the explicit issue. Only permit share-report for a report request. Avoid blanket shell approvals.
+
+The CLI checks the configured server, workspace, project and issue on each operation. It cannot infer whether a model picked the intended issue within that project. Skills provide instructions, not access control. In a timeout test a local model attempted an unrelated report command it had permission to run. The existing report was reused. Separate permissions by operation and issue to prevent this.
+
 ## Handle interruptions
 
 - If creation times out, inspect recent issues in the configured project before attempting another creation. Continue by ID if it exists.
