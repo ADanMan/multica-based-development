@@ -1,22 +1,46 @@
 # Multica-based Development
 
-**Start in Claude Code. Continue in Codex with an issue ID. Check the result in Multica.**
+**Work in your preferred interface. Keep project context in Multica.**
 
-A customer downloads an empty CSV. Is the export broken, or did the filter match nothing? In this example, Codex reproduces the missing header on a Pixel, fixes the exporter, and hands the code back for verification on a Mac. The team can see the outcome in the issue without reading the agent's chat.
+Multica-based Development (MBD) is a way to work across coding tools without asking the next person or agent to reconstruct the project from chat history. You can plan in Claude Code, implement in Codex, review the diff in VS Code and check progress in Multica. The issue connects those steps.
 
-![Verification results in Multica](docs/images/multica.jpg)
+[How it works](#five-working-principles) · [Real walkthrough](docs/scenario.md) · [Try it offline](#try-it-offline) · [Install the plugin](#installation)
 
-[See the actual run](docs/scenario.md) · [Try it offline](#try-it-offline) · [Install the plugin](#installation) · [Download v0.1.0](https://github.com/ADanMan/multica-based-development/releases/tag/v0.1.0)
+## Five working principles
 
-## What moves between agents?
+1. **Start from an issue.** Give the work a stable ID. Record the goal, constraints and acceptance criteria where the team can find them.
+2. **Make decisions durable.** Link the exact design revision and the plan that was approved. If the design changes, revisit the affected work.
+3. **Leave a checkpoint before switching tools.** Record the commit, what you tried, the remaining blocker and the next useful action. Share the code through Git.
+4. **Resume by ID.** The next person or agent reads the issue, checks the plan and verifies the checkout. They should not need your previous chat.
+5. **Bring evidence back.** Run the checks on the receiving machine. Record failures as well as successes. A successful handoff can still leave an open bug.
 
-| Where | What stays there |
+## One task, three interfaces
+
+We used MBD to build a feature in this repository. A reviewer needed to see the outcome of a handoff without digging through JSON. The work became **MSPD-20**, a read-only Markdown report.
+
+**Codex** implemented the first version on a Pixel. On the Mac, Codex ran 78 tests on [commit 4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790) and saved the results in Multica.
+
+**OpenCode** opened the same issue on Mac. A new session could answer “What did Codex verify?” without receiving the Codex transcript.
+
+![OpenCode reads the issue and reports the commit and test count](docs/images/read.jpg)
+
+**Multica** holds the shared record. OpenCode saved the live report through a project command. The new feature passed its tests and correctly reported a deliberately failing CSV example. Those are two separate outcomes.
+
+![MSPD-20 in Multica with the same commit, test count and CSV results](docs/images/issue.jpg)
+
+[See the write and read-back in OpenCode](docs/scenario.md) · [Follow the separate CSV fix on Pixel](docs/scenario.md#another-example-fix-the-exporter)
+
+These are cropped screenshots of actual sessions. The demo used operator-provided commands to publish to Multica. MBD does not automatically sync chat messages or arbitrary terminal output.
+
+## How the tools fit
+
+| Place | What belongs there |
 | --- | --- |
-| Multica | The issue, design revision, plan, approval, commit reference, next step and test receipts |
-| Git | The source code and commit history |
-| Your harness | Local conversations, credentials and uncommitted changes |
+| Multica | Requirements, decisions, design revisions, plans, checkpoint references and verification receipts |
+| Git | Source code and commit history |
+| Your interface | The conversation, local experiments and uncommitted changes |
 
-MBD records explicit operations. It does not mirror every chat message. A receiver checks the signed plan and local Git state before taking ownership. A successful handoff can include a failing test.
+You can follow these principles manually in any interface. This repository provides skills for Claude Code and Codex, plus a shared Python CLI. The skills complement Superpowers during design, planning and verification. The CLI handles scoped reads, signatures, checkpoint ownership and repeatable checks. Other tools can use the same commands.
 
 ## Try it offline
 
@@ -92,6 +116,16 @@ mbd --issue DEMO-12 resume --session-id "$session_id" --checkout "$PWD"
 ```
 
 Stop on can_execute=false and inspect blockers. Otherwise reproduce the criteria listed by evidence_review. On return, use the receiver's attempt ID and the preceding checkpoint ID. Only one receiver can own a checkpoint.
+
+## Read a handoff without taking ownership
+
+```sh
+mbd --issue DEMO-12 report
+```
+
+This read-only command prints Markdown for the current checkpoint. It separates checks recorded on the target commit from sender claims. Missing evidence stays open. Conflicting results are flagged. An edited receipt or a receipt for a different commit cannot turn a check green. The command stops if the checkpoint changes during the read.
+
+A report is informational. It does not authenticate every commenter, approve a plan, claim the issue or publish anything. Use resume and verify to make an execution decision.
 
 ## Verify the result
 

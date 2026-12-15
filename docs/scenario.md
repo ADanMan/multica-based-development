@@ -1,44 +1,59 @@
-# A CSV fix across two devices
+# How a task moves across interfaces
 
-An empty selection should still export a header row. The importer needs column names even when a filter matches no records.
+## Build a feature in MBD itself
 
-## 1. Start with one issue
+A reviewer wanted to know which criteria passed without reading JSON comments. We used one Multica issue, MSPD-20, to track the new `mbd report` command.
 
-We created **Keep column headers in empty CSV exports** in a private Multica project. The operator ran MBD start and context on the Mac and passed the resulting English brief and a Git bundle to a Pixel 8 Pro. The brief specified two checks, column order and empty exports.
+### 1. Codex implements and verifies
 
-## 2. Fix the bug on Pixel
+An operator started an MBD session on Mac, read the issue through `mbd context` and transferred the brief and a Git bundle to a Pixel 8 Pro. Codex on Debian wrote the command and regression tests. On Mac we added a check for a checkpoint changing during a read. Codex ran the full suite in a clean clone of [4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790), then invoked a task-specific command to save the outcome to the issue. All 78 tests passed.
 
-Codex ran both tests in Debian. The populated export passed. The empty export returned an empty string instead of `b,a\r\n`. Codex changed only the exporter. Both tests then passed.
+### 2. OpenCode reads the shared record
 
-```diff
--    if records:
--        writer.writeheader()
--        writer.writerows(records)
-+    writer.writeheader()
-+    writer.writerows(records)
+A separate OpenCode session on Mac used an operator command called `read-issue`. It called MBD context with the original session receipt. The response includes the commit, test count and deliberately failing example. No agent transcript was transferred.
+
+![A new OpenCode session answers from the Multica issue](images/read.jpg)
+
+### 3. OpenCode publishes the evidence
+
+We asked OpenCode to run `publish-report MSPD-20`. This was a local helper for the demo. It ran the new read-only report against a separate CSV test fixture, checked the expected revision of MSPD-20, saved the table through Multica CLI and read the issue back. The screenshot shows the successful command and response. An unrelated directory listing was denied by the demo's command allowlist.
+
+![OpenCode saves and reads back the verification result](images/opencode.jpg)
+
+### 4. Review in Multica
+
+The actual issue now shows both the software test outcome and the fixture result. CSV-02 remained open on the deliberately broken fixture, exactly as the new command should report it.
+
+![Multica displays the report saved by OpenCode](images/issue.jpg)
+
+### Apply the same pattern
+
+The two demo helpers are specific to our workspace. You can use the installed commands directly. Keep issue IDs, profiles and policies under operator control.
+
+```sh
+mbd --issue "$issue" context --attempt-id "$attempt"
+mbd --issue "$issue" report > report.md
 ```
 
-The screenshot shows a separate read-only Codex verification on the phone after the fix.
+Review report.md. To put the result in Multica, paste it into the issue or use your own approved CLI workflow. Check the revision before updating a description and read it back afterward. The report itself never writes.
 
-<img src="images/pixel.png" width="460" alt="Codex verifies the CSV fix in Debian on a physical Pixel 8 Pro">
+## Another example: fix the exporter
 
-## 3. Check the same commit on a Mac
+A different issue tracked a CSV with no header row when a filter returned zero records. Codex on Pixel ran the tests, moved header generation outside the conditional and verified both cases. This screenshot shows the read-only Codex check after the fix.
 
-The operator transferred a Git bundle back to the Mac. Claude Code ran both tests in a fresh clone of the same commit using a local Qwen model. The working tree stayed clean. The operator compared the results and updated the issue description through Multica CLI. The screenshot below shows the actual saved issue. The table is a human-readable summary, not an automatic MBD dashboard.
+<img src="images/pixel.png" width="430" alt="Codex verifies the CSV fix in Debian on a physical Pixel 8 Pro">
 
-![The saved Multica issue with test results on both machines](images/multica.jpg)
+An operator transferred the code via Git bundle. Claude Code with a local Qwen model on Mac ran both tests in a fresh clone. The operator recorded the comparison through Multica CLI. The example commit belongs to the standalone exporter.
 
-The commit in these screenshots belongs to the standalone CSV example. The plugin repository contains the [original exporter](../examples/csv/export.py), [tests](../examples/csv/test_export.py) and [corrected exporter](../examples/fixed_export.py).
+![The recorded before and after results in Multica](images/multica.jpg)
 
-## What the plugin handles
-
-The screenshot walkthrough is a supervised bug fix. It includes a manual transfer of the brief and code. We tested the signed handoff separately. On a synthetic issue, Claude Code on Mac published a checkpoint, Codex on Pixel resumed by issue ID, and a fresh Claude Code session received the return handoff. Both sides independently identified the failing test. The pilot used a temporary ADB relay to Multica CLI on Mac. MBD, Git and the tests ran on each device.
-
-To reproduce the two outcomes without accounts, run the following commands in the source checkout.
+Run the [original](../examples/csv/export.py) and [corrected](../examples/fixed_export.py) versions locally with the same [tests](../examples/csv/test_export.py).
 
 ```sh
 python3 -m examples.roundtrip
 python3 -m examples.roundtrip --fixed
 ```
 
-Look for CSV-02 in each receiver's JSON report. The first run records failed and accepted=false. The second records passed and accepted=true. Each run creates fresh Git clones and an ephemeral test signer. It does not update the live issue.
+### Scope of the signed handoff test
+
+The supervised examples above used explicit operator steps. Separately, we tested the signed handoff on a synthetic issue. Claude Code on Mac published a checkpoint, Codex on Pixel resumed by issue ID and a fresh Claude Code session received the return handoff. Both sides independently identified the failing test. The pilot used a temporary ADB relay to Multica CLI on Mac. MBD, Git and tests ran on each device.

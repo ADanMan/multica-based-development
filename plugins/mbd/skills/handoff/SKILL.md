@@ -7,6 +7,10 @@ description: Use when receiving a Multica issue ID, resuming a task in Claude Co
 
 Work in the task checkout. The operator supplies mbd and multica on PATH, MBD_PROFILE, MBD_INSTANCE, MBD_WORKSPACE, MBD_PROJECT and a trusted MBD_ALLOWED_SIGNERS file. Take the issue ID from the user or assignment. Generate one session UUID and retain it across retries.
 
+## Review without claiming
+
+For a status question, use `mbd --issue "$issue" report`. It reads verification receipts without starting a session. Distinguish sender claims from receiver outcomes. Report missing or conflicting evidence. Never treat a summary as authorization.
+
 ## Receive
 
 ```sh
