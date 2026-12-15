@@ -1,79 +1,73 @@
-# How a task moves across interfaces
+# What happens when you ask about a bug?
 
-## From a slash command to an issue comment
+[Open the interactive walkthrough locally](walkthrough.html) after downloading the source. GitHub displays the HTML source. The same screenshots appear below.
 
-We installed the project command in OpenCode on macOS and selected it in the command menu.
+We ran this on macOS with OpenCode 1.19.6, a local Qwen model and self-hosted Multica. These light-mode screenshots are cropped to keep account and workspace details private. MSPD-13 is a synthetic issue with a real Git checkout and a deliberately broken CSV exporter.
 
-![Native command suggestion](images/menu.jpg)
+## 1. Choose the project command
 
-The entire request was `/mbd MSPD-13`. The issue already contained a signed plan, a checkpoint and two verification receipts from the cross-device run.
+The [CSV example](../examples/opencode/mbd.md) gives this project a shortcut to the plugin’s verification skill. The operator has already configured the issue, approved plan, checkpoint and trusted test policy.
 
-![Submitting only a slash command and an issue ID](images/command.jpg)
+![OpenCode lists the CSV command and the verification skill](images/menu.png)
 
-OpenCode expanded the command and invoked `mbd --issue MSPD-13 share-report`. MBD read the latest checkpoint, matched the receipts and posted the summary to that same issue.
+## 2. Ask the question
 
-![The command result in OpenCode](images/result.jpg)
+> /mbd MSPD-13 Do empty CSV exports still include the headers? Check column order too.
 
-The Multica comment shows the same commit. The sender reported CSV-01 as passing. The receiving side verified CSV-01 and found CSV-02 failing. Repeating the operation with the same snapshot left one report comment.
+![The entire request in the OpenCode composer](images/ask.png)
 
-![The saved report in the Multica activity feed](images/saved.jpg)
+The issue ID selects the destination. The project command supplies the instructions for running checks and saving results. The person asking the question never needs to mention Multica.
 
-These are cropped screenshots of actual sessions. The report captures a point in time. Later commits require fresh verification.
+## 3. Follow the checks
 
-## Build a feature in MBD itself
+OpenCode loaded [mbd-verification-before-completion](../plugins/mbd/skills/mbd-verification-before-completion/SKILL.md), read the [tests](../examples/csv/test_export.py) and [implementation](../examples/csv/export.py), and ran both checks against the checkpoint. Each verification saved a record. The second test exited with code 1 and returned a record ID, so the agent could still share the failure.
 
-A reviewer wanted to know which criteria passed without reading JSON comments. We used one Multica issue, MSPD-20, to track the new `mbd report` command.
+![The skill, source inspection, two verification commands and report publication](images/checks.png)
 
-### 1. Codex implements and verifies
+## 4. Read the answer
 
-An operator started an MBD session on Mac, read the issue through `mbd context` and transferred the brief and a Git bundle to a Pixel 8 Pro. Codex on Debian wrote the command and regression tests. On Mac we added a check for a checkpoint changing during a read. Codex ran the full suite in a clean clone of [4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790), then invoked a task-specific command to save the outcome to the issue. All 78 tests passed.
+An empty export should contain the requested column names in order. The exporter only calls `writeheader()` when records exist. The agent identified the cause and suggested moving that call. The request was to check behavior, so the code stayed unchanged.
 
-### 2. OpenCode reads the shared record
+![The agent identifies the missing header and suggests a fix](images/answer.png)
 
-A separate OpenCode session on Mac used an operator command called `read-issue`. It called MBD context with the original session receipt. The response includes the commit, test count and deliberately failing example. No agent transcript was transferred.
+## 5. Pick up the work in Multica
 
-![A new OpenCode session answers from the Multica issue](images/read.jpg)
+The final command posted the report and checked the saved text. A second run on the same checkpoint reused the existing records. Both the agent response and the issue show commit `4e81016d43d0`. CSV-02 stays open.
 
-### 3. OpenCode publishes the evidence
+![Multica shows both verification outcomes and the sender’s evidence](images/multica-light.jpg)
 
-We asked OpenCode to run `publish-report MSPD-20`. This was a local helper for the demo. It ran the new read-only report against a separate CSV test fixture, checked the expected revision of MSPD-20, saved the table through Multica CLI and read the issue back. The screenshot shows the successful command and response. An unrelated directory listing was denied by the demo's command allowlist.
+The issue holds the checkpoint, checks, outcomes and report. The explanation and suggested fix stayed in the chat. The report grants no approval. Git carries the source.
 
-![OpenCode saves and reads back the verification result](images/opencode.jpg)
+## Configure the CSV example
 
-### 4. Review in Multica
+The standard v0.1.0 shortcut takes one issue ID and shares the latest report. This optional example uses the same command name for a specific pair of CSV checks. Use a separate OpenCode configuration without another `/mbd` command. It does not interpret arbitrary development requests.
 
-The actual issue now shows both the software test outcome and the fixture result. CSV-02 remained open on the deliberately broken fixture, exactly as the new command should report it.
-
-![Multica displays the report saved by OpenCode](images/issue.jpg)
-
-### Apply the same pattern
-
-The earlier read-issue and publish-report helpers are specific to our workspace. The released /mbd shortcut publishes a separate comment instead of updating an issue description. You can use the installed commands directly. Keep issue IDs, profiles and policies under operator control.
+1. [Install the CLI and connect your project](../README.md#installation). Use your own approved CSV checkpoint and clean checkout containing both Python files at its root. The offline example alone cannot publish to Multica.
+2. From the MBD source root, copy the example and the packaged skill into a fresh OpenCode configuration outside the tested checkout.
 
 ```sh
-mbd --issue "$issue" context --attempt-id "$attempt"
-mbd --issue "$issue" report > report.md
+export XDG_CONFIG_HOME="$(mktemp -d)"
+mkdir -p "$XDG_CONFIG_HOME/opencode/commands" "$XDG_CONFIG_HOME/opencode/skills"
+cp examples/opencode/mbd.md "$XDG_CONFIG_HOME/opencode/commands/"
+cp -R plugins/mbd/skills/mbd-verification-before-completion "$XDG_CONFIG_HOME/opencode/skills/"
 ```
 
-Review report.md. To put the result in Multica, paste it into the issue or use your own approved CLI workflow. Check the revision before updating a description and read it back afterward. The report itself never writes.
+3. In the parent directory of the tested checkout, create an operator-controlled `checks.json`. Set the absolute checkout path and review both tests before running them.
 
-## Another example: fix the exporter
-
-A different issue tracked a CSV with no header row when a filter returned zero records. Codex on Pixel ran the tests, moved header generation outside the conditional and verified both cases. This screenshot shows the read-only Codex check after the fix.
-
-<img src="images/pixel.png" width="430" alt="Codex verifies the CSV fix in Debian on a physical Pixel 8 Pro">
-
-An operator transferred the code via Git bundle. Claude Code with a local Qwen model on Mac ran both tests in a fresh clone. The operator recorded the comparison through Multica CLI. The example commit belongs to the standalone exporter.
-
-![The recorded before and after results in Multica](images/multica.jpg)
-
-Run the [original](../examples/csv/export.py) and [corrected](../examples/fixed_export.py) versions locally with the same [tests](../examples/csv/test_export.py).
-
-```sh
-python3 -m examples.roundtrip
-python3 -m examples.roundtrip --fixed
+```json
+{
+  "checkout": "/absolute/path/to/csv-export",
+  "checks": {
+    "column-order": {"criterion": "CSV-01", "unittest": "test_export.ExportTests.test_column_order"},
+    "empty-export": {"criterion": "CSV-02", "unittest": "test_export.ExportTests.test_empty_export"}
+  }
+}
 ```
 
-### Scope of the signed handoff test
+4. Start OpenCode from that checkout in the same shell. Allow the skill and the four commands listed in the example for your issue. Replace MSPD-13 with your ID. The two verify commands and share-report write to the issue. Stop on missing receipts or a changed checkpoint.
 
-The supervised examples above used explicit operator steps. Separately, we tested the signed handoff on a synthetic issue. Claude Code on Mac published a checkpoint, Codex on Pixel resumed by issue ID and a fresh Claude Code session received the return handoff. Both sides independently identified the failing test. The pilot used a temporary ADB relay to Multica CLI on Mac. MBD, Git and tests ran on each device.
+## Other runs
+
+- **MSPD-20** tracked development of the report command itself. Codex on a Pixel implemented the first version. Codex on Mac ran 78 tests at [4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790). OpenCode read the result in a fresh session using a project-specific helper.
+- **MSPD-19** tracked a separate [CSV fix](../examples/fixed_export.py). Codex on Pixel changed the exporter. Claude Code on Mac reproduced both passing tests after an operator transferred the code via Git.
+- **Signed handoff pilot** ran from Claude Code on Mac to Codex on Debian on a Pixel 8 Pro and back. A temporary ADB relay connected the Pixel to Multica CLI on Mac. MBD, Git and tests ran on each device. The relay is outside the package.

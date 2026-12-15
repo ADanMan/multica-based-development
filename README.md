@@ -1,22 +1,40 @@
 # Multica-based Development
 
-**Work in your preferred interface. Keep project context in Multica.**
+**Ask in your coding tool. Keep the work in Multica.**
 
-Multica-based Development (MBD) is a way to work across coding tools without asking the next person or agent to reconstruct the project from chat history. You can plan in Claude Code, implement in Codex, review the diff in VS Code and check progress in Multica. The issue connects those steps.
+MBD is a plugin with five skills for Claude Code and Codex. Its Python CLI also works from OpenCode. A teammate can pick up an issue with the design, plan, commit and test results, even if they never saw your chat.
 
-## One command to share the result
+[Install](#installation) · [Walk through the screenshots](docs/scenario.md) · [Try it offline](#try-it-offline) · [Explore the five skills](#one-plugin-five-skills)
 
-Type `/mbd MSPD-13` in OpenCode. The command posts the latest verification table to that Multica issue and reads it back. No extra prompt is needed. The issue must already have an MBD checkpoint.
+![OpenCode takes a question, the MBD skill runs two checks, and Multica keeps both results](docs/images/workflow.svg)
 
-![The actual OpenCode prompt with /mbd MSPD-13](docs/images/command.jpg)
+## Does an empty CSV still have headers?
 
-| OpenCode · command result | Multica · saved comment |
-| --- | --- |
-| ![OpenCode confirms publication and shows CSV-02 failed](docs/images/result.jpg) | ![Multica shows the verification report for the same commit](docs/images/saved.jpg) |
+**1 · Ask in OpenCode.** In this project, [a CSV command](examples/opencode/mbd.md) connects `/mbd` to the verification skill. The user supplies an issue ID and a question. The command handles recording the results.
 
-The two screenshots show the same commit. CSV-01 passed. CSV-02 failed and stayed open. Sharing the report does not run tests, claim the issue or approve a plan. The operator controls which workspace and project the command can access.
+![The user asks about empty exports and column order in OpenCode](docs/images/ask.png)
 
-[How it works](#five-working-principles) · [Real walkthrough](docs/scenario.md) · [Try it offline](#try-it-offline) · [Install the plugin](#installation)
+**2 · Watch the agent check the code.** OpenCode reads the exporter and its tests, runs both checks and publishes a summary.
+
+![OpenCode loads the verification skill and runs the checks](docs/images/checks.png)
+
+**3 · Open the same issue in Multica.** Column order passed. The empty export lost its header. The next developer can see which check failed and which commit to use.
+
+![The Multica comment records both results at commit 4e81016d43d0](docs/images/multica-light.jpg)
+
+[See the agent’s answer and reproduce the setup](docs/scenario.md) · [Inspect the failing test](examples/csv/test_export.py)
+
+The **default** OpenCode command in v0.1.0 takes only an issue ID and shares an existing report. The optional CSV example above adds the question and runs tests first.
+
+## One plugin, five skills
+
+| When you need to… | Skill | What the next person gets |
+| --- | --- | --- |
+| Define the problem | [mbd-brainstorming](plugins/mbd/skills/mbd-brainstorming/SKILL.md) | Design and acceptance criteria |
+| Agree on the work | [mbd-writing-plans](plugins/mbd/skills/mbd-writing-plans/SKILL.md) | A plan linked to a specific design revision |
+| Switch tools or machines | [handoff](plugins/mbd/skills/handoff/SKILL.md) | Git checkpoint, blockers and next action |
+| Check a result | [mbd-verification-before-completion](plugins/mbd/skills/mbd-verification-before-completion/SKILL.md) | Fresh test evidence for the checkpoint |
+| Share progress | [mbd](plugins/mbd/skills/mbd/SKILL.md) | A readable verification report on the issue |
 
 ## Five working principles
 
@@ -25,24 +43,6 @@ The two screenshots show the same commit. CSV-01 passed. CSV-02 failed and staye
 3. **Leave a checkpoint before switching tools.** Record the commit, what you tried, the remaining blocker and the next useful action. Share the code through Git.
 4. **Resume by ID.** The next person or agent reads the issue, checks the plan and verifies the checkout. They should not need your previous chat.
 5. **Bring evidence back.** Run the checks on the receiving machine. Record failures as well as successes. A successful handoff can still leave an open bug.
-
-## Building MBD with MBD
-
-We used MBD to build a feature in this repository. A reviewer needed to see the outcome of a handoff without digging through JSON. The work became **MSPD-20**, a read-only Markdown report.
-
-**Codex** implemented the first version on a Pixel. On the Mac, Codex ran 78 tests on [commit 4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790) and saved the results in Multica.
-
-**OpenCode** opened the same issue on Mac. A new session could answer “What did Codex verify?” without receiving the Codex transcript.
-
-![OpenCode reads the issue and reports the commit and test count](docs/images/read.jpg)
-
-**Multica** holds the shared record. OpenCode saved the live report through a project command. The new feature passed its tests and correctly reported a deliberately failing CSV example. Those are two separate outcomes.
-
-![MSPD-20 in Multica with the same commit, test count and CSV results](docs/images/issue.jpg)
-
-[See the write and read-back in OpenCode](docs/scenario.md) · [Follow the separate CSV fix on Pixel](docs/scenario.md#another-example-fix-the-exporter)
-
-These are cropped screenshots of actual sessions. The demo used operator-provided commands to publish to Multica. MBD does not automatically sync chat messages or arbitrary terminal output.
 
 ## How the tools fit
 
@@ -67,7 +67,7 @@ The first run reproduces a failure on CSV-02. The second runs the same tests aga
 
 ## Installation
 
-Install on each machine that will participate. You need Python 3.11+, Git, OpenSSH, a configured Multica CLI profile and either Claude Code or Codex. Use a separate profile for each participant. The download requires GitHub CLI access to this private repository.
+Install on each machine that will participate. You need Python 3.11+, Git, OpenSSH, a configured Multica CLI profile and Claude Code, Codex or OpenCode. Use a separate profile for each participant. The download requires GitHub CLI access to this private repository.
 
 ```sh
 mkdir mbd-0.1.0 && cd mbd-0.1.0
@@ -92,9 +92,7 @@ mkdir -p "$project/.opencode/commands"
 cp -n mbd-plugins/.opencode/commands/mbd.md "$project/.opencode/commands/mbd.md"
 ```
 
-[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and enter one issue ID. Allow only the specific command you intend to run. The screenshot shows the registered command in OpenCode 1.19.6.
-
-![OpenCode suggests the installed /mbd command](docs/images/menu.jpg)
+[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and enter one issue ID. Allow only the specific command you intend to run. To run the CSV checks from a question, follow the [project example](docs/scenario.md#configure-the-csv-example) in a separate checkout.
 
 ### Claude Code
 

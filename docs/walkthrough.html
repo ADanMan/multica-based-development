@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From question to issue · MBD</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f8f5;color:#262623;font:16px/1.5 system-ui;margin:0}main{max-width:980px;margin:auto;padding:4vh 4vw}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:600;font-size:14px}small{font:14px monospace;color:#616157}nav{margin:28px 0 25px}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #deded6;border-radius:8px;background:white;padding:8px 16px}nav button{flex:1;font-size:14px;padding:9px 0}button:hover{border-color:#76766a}button[aria-current],#next{background:#292925;color:white}button:disabled{opacity:.42;cursor:default}h1{font-size:clamp(23px,3vw,34px);line-height:1.2;letter-spacing:-.03em;margin:0}p{color:#53534b;margin:10px 0 20px;max-width:740px}figure{margin:0;background:white;display:grid;align-items:center;min-height:300px;border:1px solid #deded6;border-radius:14px;overflow:hidden}img{width:100%;display:block}footer{margin-top:20px}a{color:#276758}footer a{font-size:14px}@media(max-width:620px){main{padding:20px 12px}nav{gap:4px}nav button{font-size:12px}figure{min-height:0}footer a{font-size:12px}button{padding:8px 12px}header{font-size:12px}}
+</style>
+<main>
+<header>Multica-based Development <small>MSPD-13</small></header>
+<nav aria-label="Steps"></nav>
+<section aria-live="polite">
+<h1></h1><p></p>
+<figure><a target="_blank" rel="noopener"><img alt=""></a></figure>
+</section>
+<footer><button id="back">Back</button><a id="zoom" target="_blank" rel="noopener">Full screenshot ↗</a><button id="next">Next</button></footer>
+</main>
+<script>
+const steps=[
+['Skill','Choose the CSV command','OpenCode lists the project shortcut and the MBD verification skill. This project has two approved CSV checks.','menu.png'],
+['Ask','Ask in plain English','The user wants to know what happens when an export is empty. The issue ID tells the skill where to save the evidence.','ask.png'],
+['Check','Run both checks','The agent reads the tests and the exporter. It verifies column order and empty exports on the same commit, then shares the report.','checks.png'],
+['Answer','Find the missing header','Column order passes. With no records, the exporter skips the header. The agent explains the fix and leaves the code unchanged.','answer.png'],
+['Multica','Keep the failed check visible','Multica stores both outcomes for commit 4e81016d43d0. A teammate can pick up CSV-02 without access to the OpenCode chat.','multica-light.jpg']
+]
+const el=s=>document.querySelector(s)
+let current=0
+const buttons=steps.map(([name],i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+name;b.onclick=()=>show(i);el('nav').append(b);return b})
+function show(i){
+ current=i
+ const [,title,body,file]=steps[i]
+ buttons.forEach((b,j)=>i===j?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))
+ el('h1').textContent=title
+ el('p').textContent=body
+ el('img').alt=title+' — '+body
+ el('img').src=el('figure a').href=el('#zoom').href='images/'+file
+ el('#back').disabled=i===0
+ el('#next').textContent=i===steps.length-1?'Restart':'Next'
+}
+el('#back').onclick=()=>show(Math.max(0,current-1))
+el('#next').onclick=()=>show((current+1)%steps.length)
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')el('#next').click();if(e.key==='ArrowLeft')el('#back').click()})
+show(0)
+</script>
+</html>

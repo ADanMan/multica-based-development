@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="202" viewBox="0 0 960 202" role="img" aria-labelledby="title desc">
+<title id="title">One question, two tests, one shared issue</title>
+<desc id="desc">OpenCode takes a question about empty CSV files. MBD runs two checks. Multica keeps both results on MSPD-13 with the commit.</desc>
+<rect width="960" height="202" rx="18" fill="#faf9f5"/>
+<g font-family="Inter, -apple-system, Helvetica, Arial, sans-serif" fill="#262622">
+<path d="M37 42H896" stroke="#d4d1c9" stroke-width="2"/>
+<g fill="#292925"><circle cx="40" cy="42" r="16"/><circle cx="349" cy="42" r="16"/><circle cx="658" cy="42" r="16"/></g>
+<g fill="#fff" text-anchor="middle" font-size="16" font-weight="600"><text x="40" y="48">1</text><text x="349" y="48">2</text><text x="658" y="48">3</text></g>
+<g fill="#faf9f5"><path d="M56 19h121v44H56zM365 19h150v44H365zM674 19h126v44H674z"/></g>
+<g font-size="18" font-weight="600"><text x="68" y="48">OpenCode</text><text x="377" y="48">MBD skill</text><text x="686" y="48">Multica</text></g>
+<g font-size="22" font-weight="600"><text x="24" y="100">Ask in plain English</text><text x="333" y="100">Test the checkout</text><text x="642" y="100">Save both results</text></g>
+<g font-size="18" fill="#575653"><text x="24" y="136">Do empty CSV exports</text><text x="24" y="163">still include the headers?</text>
+<text x="356" y="136">Column order passed</text><text x="356" y="163">Empty export failed</text><text x="642" y="136">MSPD-13 · 4e81016d43d0</text><text x="642" y="163">CSV-02 stays open for a fix.</text></g>
+<g stroke-width="2.5" stroke-linecap="round" fill="none"><path stroke="#287568" d="M334 130l4 4 8-10"/><path stroke="#b04035" d="M335 153l10 10m0-10-10 10"/></g>
+</g></svg>
