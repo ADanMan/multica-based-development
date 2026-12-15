@@ -40,4 +40,11 @@ class PluginPackage(unittest.TestCase):
         files = data["tool"]["setuptools"]["data-files"]
         command, = files["share/multica-based-development/opencode"]
         self.assertEqual(command, ".opencode/commands/mbd.md")
-        self.assertIn("mbd --issue $ARGUMENTS share-report", (ROOT / command).read_text())
+        text = (ROOT / command).read_text()
+        skill = (ROOT / "plugins/mbd/skills/mbd/SKILL.md").read_text()
+        self.assertEqual(text.count("$ARGUMENTS"), 1)
+        self.assertNotIn("mbd --issue $ARGUMENTS", text)
+        self.assertEqual(text.split("## Workflow")[1], skill.split("## Workflow")[1])
+        for route in ("mbd new", "mbd --issue ID brief", "mbd --issue ID note",
+                      "mbd --issue ID share-report", "--checks", "--blockers", "--next"):
+            self.assertIn(route, text)

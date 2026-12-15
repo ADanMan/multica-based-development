@@ -6,9 +6,39 @@ MBD is a plugin with five skills for Claude Code and Codex. Its Python CLI also 
 
 [Install](#installation) · [Walk through the screenshots](docs/scenario.md) · [Try it offline](#try-it-offline) · [Explore the five skills](#one-plugin-five-skills)
 
+## Start with a request
+
+In OpenCode, use the installed command in a [configured project](#connect-a-project).
+
+```text
+/mbd Count the skills in the skills folder. List their names and what each does in one line.
+```
+
+The agent creates an issue, confirms the saved goal, inspects the files and records the result. Take the returned ID into a new session. For example, if the issue was DEMO-21, ask the next question like this.
+
+```text
+/mbd DEMO-21 Which skill disables automatic invocation? Check the file headers.
+```
+
+| Input after the shortcut | What happens |
+| --- | --- |
+| A request | Create an issue in the configured project, do the work and save a note. |
+| An issue ID followed by a request | Read that issue and its five most recent MBD notes. Continue there. |
+| Only an issue ID | Publish the previous verification report. This legacy operation requires an existing checkpoint. |
+
+Use `/mbd:mbd` in Claude Code. In Codex select the **mbd** skill with `$mbd` and add the same request. The harness chooses tools and asks for permissions as usual. The project configuration selects the destination. No CSV policy or signed checkpoint is needed for ordinary tasks.
+
+Each work note covers the goal, decisions, changes, checks, blockers and next action. The agent should include the actual answer, files or deliverables a teammate needs. Notes leave issue status unchanged. They do not replace formal approvals, signed handoffs or independent checks.
+
+**What gets shared.** The skill asks the agent for concise summaries. The CLI rejects some common credential patterns, personal paths and addresses. This filter cannot guarantee privacy. Use a project with an appropriate audience, review sensitive summaries and avoid pasting private data into requests. Only use trusted checkouts. An interrupted agent can leave an issue without a final note. There is no background chat recorder.
+
+[CLI commands and recovery](docs/work.md) · [Five skills](#one-plugin-five-skills)
+
+## Earlier CSV walkthrough
+
 ![OpenCode takes a question, the MBD skill runs two checks, and Multica keeps both results](docs/images/workflow.svg)
 
-## Does an empty CSV still have headers?
+### Does an empty CSV still have headers?
 
 **1 · Ask in OpenCode.** In this project, [a CSV command](examples/opencode/mbd.md) connects `/mbd` to the verification skill. The user supplies an issue ID and a question. The command handles recording the results.
 
@@ -24,7 +54,7 @@ MBD is a plugin with five skills for Claude Code and Codex. Its Python CLI also 
 
 [See the agent’s answer and reproduce the setup](docs/scenario.md) · [Inspect the failing test](examples/csv/test_export.py)
 
-The **default** OpenCode command in v0.1.0 takes only an issue ID and shares an existing report. The optional CSV example above adds the question and runs tests first.
+These screenshots show the earlier v0.1.0 project example. Version 0.2.0 accepts ordinary requests directly. The optional CSV shortcut has a narrower scope and uses the same command name.
 
 ## One plugin, five skills
 
@@ -34,7 +64,7 @@ The **default** OpenCode command in v0.1.0 takes only an issue ID and shares an 
 | Agree on the work | [mbd-writing-plans](plugins/mbd/skills/mbd-writing-plans/SKILL.md) | A plan linked to a specific design revision |
 | Switch tools or machines | [handoff](plugins/mbd/skills/handoff/SKILL.md) | Git checkpoint, blockers and next action |
 | Check a result | [mbd-verification-before-completion](plugins/mbd/skills/mbd-verification-before-completion/SKILL.md) | Fresh test evidence for the checkpoint |
-| Share progress | [mbd](plugins/mbd/skills/mbd/SKILL.md) | A readable verification report on the issue |
+| Start or continue a task | [mbd](plugins/mbd/skills/mbd/SKILL.md) | A goal and verified work notes, or a checkpoint report |
 
 ## Five working principles
 
@@ -67,16 +97,16 @@ The first run reproduces a failure on CSV-02. The second runs the same tests aga
 
 ## Installation
 
-Install on each machine that will participate. You need Python 3.11+, Git, OpenSSH, a configured Multica CLI profile and Claude Code, Codex or OpenCode. Use a separate profile for each participant. The download requires GitHub CLI access to this private repository.
+Install on each machine that will participate. You need Python 3.11+, Git, OpenSSH, a configured Multica CLI profile and Claude Code, Codex or OpenCode. Use a separate profile for each participant. Download from the [public release](https://github.com/ADanMan/multica-based-development/releases/tag/v0.2.0) or use GitHub CLI.
 
 ```sh
-mkdir mbd-0.1.0 && cd mbd-0.1.0
-gh release download v0.1.0 -R ADanMan/multica-based-development
+mkdir mbd-0.2.0 && cd mbd-0.2.0
+gh release download v0.2.0 -R ADanMan/multica-based-development
 shasum -a 256 -c SHA256SUMS
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index ./multica_based_development-0.1.0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index ./multica_based_development-0.2.0-py3-none-any.whl
 export PATH="$PWD/.venv/bin:$PATH"
-python3 -m zipfile -e mbd-plugins-0.1.0.zip .
+python3 -m zipfile -e mbd-plugins-0.2.0.zip .
 mbd --help
 ```
 
@@ -92,7 +122,7 @@ mkdir -p "$project/.opencode/commands"
 cp -n mbd-plugins/.opencode/commands/mbd.md "$project/.opencode/commands/mbd.md"
 ```
 
-[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and enter one issue ID. Allow only the specific command you intend to run. To run the CSV checks from a question, follow the [project example](docs/scenario.md#configure-the-csv-example) in a separate checkout.
+[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and describe the task. If you have an older command, review the diff and replace it manually. The copy above skips existing files. Allow only the specific command you intend to run. To run the CSV checks from a question, follow the [project example](docs/scenario.md#configure-the-csv-example) in a separate checkout.
 
 ### Claude Code
 
@@ -114,7 +144,7 @@ Start a fresh session in your task checkout. In Claude Code, use `/mbd:handoff D
 
 ### Publish from other interfaces
 
-For explicit publication, select the mbd skill in the plugin and supply one issue ID. In Claude Code the skill is namespaced as `/mbd:mbd`. The unqualified `/mbd` command shown above belongs to OpenCode. Any interface with shell access can call the CLI directly.
+To publish only a checkpoint report, select the mbd skill in the plugin and supply one issue ID. In Claude Code the skill is namespaced as `/mbd:mbd`. The unqualified `/mbd` command shown above belongs to OpenCode. Any interface with shell access can call the CLI directly.
 
 ```sh
 mbd --issue DEMO-12 report
@@ -133,7 +163,7 @@ export MBD_PROJECT='<project UUID>'
 export MBD_ALLOWED_SIGNERS="$HOME/.config/mbd/allowed_signers"
 ```
 
-Replace the example values. The profile's server must match MBD_INSTANCE. The operator maintains a trusted OpenSSH signers file outside the checkout. Verify each public key fingerprint with its owner.
+Replace the example values. The profile's server must match MBD_INSTANCE. Ordinary tasks use the first four variables. Signed workflows also require MBD_ALLOWED_SIGNERS. The operator maintains a trusted OpenSSH signers file outside the checkout. Verify each public key fingerprint with its owner.
 
 ```text
 <user UUID> namespaces="mbd-approval-v1" ssh-ed25519 <public key base64>
