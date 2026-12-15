@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 
-from . import checkpoint, design, evidence, plan, session, transfer
+from . import checkpoint, design, evidence, plan, report, session, transfer
 
 
 def main(argv=None):
@@ -15,6 +15,7 @@ def main(argv=None):
                   "save-plan": (plan.main, "save"), "read-plan": (plan.main, "read"),
                   "checkpoint": (checkpoint.main, "save"), "latest": (checkpoint.main, "latest"),
                   "verify": (evidence.scoped_main, "verify"),
+                  "report": (report.main, "report"),
                   "handoff": (transfer.main, "handoff"), "resume": (transfer.main, "resume")}
     parser.add_argument("operation", choices=operations)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
