@@ -1,18 +1,12 @@
 ---
 name: mbd-verification-before-completion
-description: Используй вместе с Superpowers verification-before-completion, когда требуется проверить критерий задачи Multica в checkout получателя.
+description: Use alongside Superpowers verification-before-completion to reproduce a Multica criterion on the receiver's checkout.
 ---
 
-Восстанови шаг и точную редакцию через общий CLI. Прочитай ID критерия и его условие из плана. Выбери проверку этого критерия из доверенной конфигурации, предоставленной оператором. Конфигурация находится вне checkout.
-
-В окружении исполнения проекта выполни:
+Read the signed plan, exact design revision and current step. Select each required check from the operator's policy outside the checkout. Run trusted project tests in an isolated environment.
 
 ```sh
 mbd --issue "$issue" verify --checkout "$checkout" --check "$check_id" --policy "$checks_policy"
 ```
 
-Прочитай accepted, outcome, commit, test, exit_code и blockers внутри report. Сохрани record_id как источник в следующей контрольной точке. При accepted=false оставь критерий открытым. Пропущенная проверка, неподходящий commit и тест, который не удалось найти, требуют разных следующих действий. Перед приёмкой перепроверь результат на том commit, который будет передан.
-
-Код проверяемого проекта выполняется внутри sandbox харнесса. Оператор отвечает за список разрешённых тестов и доступность нужной среды. В пилоте поддерживается точный ID тестового метода Python unittest.
-
-При resume поле evidence отражает заявления отправителя. Для критериев из evidence_review.reproduce_on_receiver запусти verify в своём checkout. Различай сообщение отправителя, результат другого commit и собственный проверенный исход. Не отмечай критерий принятым по одной ссылке.
+Read report.accepted, outcome, commit, test, exit_code and blockers in the JSON report even on failure. Preserve record_id for the next checkpoint. Leave a failed, skipped or missing check open. Resolve a mismatched commit before testing. Repeat verification on the exact commit being handed off. Never use a previous commit's result as proof.

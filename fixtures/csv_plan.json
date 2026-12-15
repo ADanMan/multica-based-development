@@ -1,8 +1,16 @@
 {
-  "objective": "Проверить передачу плана CSV-экспорта между сессиями",
-  "constraints": ["Порядок колонок сохраняется при пустой выборке."],
+  "objective": "Keep CSV headers when a filter returns no records.",
+  "constraints": [
+    "Preserve the requested column order."
+  ],
   "steps": [
-    {"id": "empty-export", "result": "CSV начинается со строки заголовков.",
-     "criteria": ["CSV-02"], "check": "На пустой выборке сравнить первую строку CSV с ожидаемыми заголовками."}
+    {
+      "id": "empty-export",
+      "result": "The first line contains the requested column headers.",
+      "criteria": [
+        "CSV-02"
+      ],
+      "check": "Export zero records and compare the first line with the requested headers."
+    }
   ]
 }

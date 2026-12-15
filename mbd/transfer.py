@@ -133,7 +133,7 @@ class Transfer:
         kind = "plan_step"
         if "design_changed" in blockers:
             kind = "review_design"
-            action = f"Пересмотреть шаг по редакции {changes['current_revision']} и получить согласование."
+            action = f"Review this step against revision {changes['current_revision']} and request approval."
         reports = point["evidence"]
         evidence_review = {
             "scope": "sender_reports_only", "accepted_criteria": [],

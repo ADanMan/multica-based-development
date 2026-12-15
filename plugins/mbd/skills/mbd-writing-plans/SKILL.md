@@ -1,10 +1,10 @@
 ---
 name: mbd-writing-plans
-description: Дополняет Superpowers writing-plans сохранением декомпозиции и её связи с редакцией дизайна в Multica.
+description: Use alongside Superpowers writing-plans to save a reviewable Multica plan bound to an exact design revision.
 ---
 
-После обсуждения дизайна задай цель, общие ограничения, упорядоченные шаги. Для каждого шага нужны устойчивый ID, ожидаемый результат, список критериев и воспроизводимая проверка. Формат показан в fixtures/csv_plan.json. Назначаемую отдельно работу оформляй самостоятельной задачей.
+Split the objective into steps with stable IDs, expected results, criteria and repeatable checks. Use separate issues for independently assigned work. See fixtures/csv_plan.json in the source repository.
 
-Через mbd-plan save с явной областью доступа запиши план в задачу. Передай --file, --operation-id, --document-key и --revision. При повторе после неизвестного исхода используй тот же UUID и те же данные. При изменении содержания создай новый план. Из новой сессии проверь материал через list и read. Предоставь владельцу ID плана и точную редакцию дизайна для согласования. Запись черновика не разрешает агенту утверждать его за владельца.
+Save with mbd save-plan using --file, --operation-id, --document-key and --revision. Retry an uncertain operation with the same UUID and payload. Changed content needs a new plan. Check it in a fresh session with mbd read-plan --plan-id. Give the owner the plan ID and exact design revision. Never sign on behalf of the owner.
 
-В самостоятельном проходе используй `mbd-pass run --pass-id "$pass_id" --operation-id "$op" save-plan --operation-id "$op" --file "$plan_file" --document-key "$doc_key" --revision "$revision"`. Первый UUID относится к операции прохода, второй служит ключом сохранения плана. Для чтения используй read-plan с --plan-id.
+For bounded work use `mbd-pass run --pass-id "$pass_id" --operation-id "$op" save-plan --operation-id "$op" --file "$plan_file" --document-key "$doc_key" --revision "$revision"`. The first UUID identifies the pass operation. The second makes plan storage idempotent.

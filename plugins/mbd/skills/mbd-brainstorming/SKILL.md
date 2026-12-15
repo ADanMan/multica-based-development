@@ -1,12 +1,12 @@
 ---
 name: mbd-brainstorming
-description: Дополняет Superpowers brainstorming привязкой требований и дизайна к задаче Multica.
+description: Use alongside Superpowers brainstorming to connect a design and its acceptance criteria to a Multica issue.
 ---
 
-Веди обсуждение по Superpowers brainstorming. При подключении существующего чата восстанови привязку к проекту и сохрани постановку в виде черновика. Зафиксируй проверяемые критерии с устойчивыми ID, альтернативы, ограничения и открытые вопросы. Узнай область видимости проектной базы знаний перед размещением чувствительных данных.
+Confirm the project and document audience. Keep the brief, alternatives, constraints and open questions in a draft. Give each acceptance criterion a stable ID on its own Markdown line.
 
-Сохрани дизайн штатным средством Multica в выбранном оператором документе, а указатель на документ — в metadata задачи. Для редактирования используй прочитанную базовую редакцию. Через mbd.multica перечитай связанный документ. Укажи ID, редакцию и SHA-256. Различай утверждение дизайна и последующее разрешение выполнить конкретный план: пилот проверяет подпись общего набора дизайн + план перед resume. Если требования изменились, определи затронутые критерии и верни их на согласование.
+```md
+- [CSV-02] Return the header row even if there are no records.
+```
 
-Для точного сравнения редакций отдельный критерий записывается одной строкой Markdown: `- [CSV-02] Для пустой выборки вернуть заголовки.` Общие ограничения оставь в основном тексте. Новая версия плана сохраняет отпечатки критериев. Изменение общего текста требует пересмотра зависимых шагов. Для связанного документа используй mbd.cli write-design с ID документа и базовой редакцией.
-
-В самостоятельном проходе запускай write-design через mbd-pass run. Журнал прохода сохранит ID, редакцию и SHA-256 документа.
+Keep shared constraints outside criterion lines. A change to shared text requires review of dependent steps. Link the document ID through issue metadata. Use mbd write-design with the document ID and the base revision. Read back the exact revision and SHA-256. Design approval alone never authorizes execution of a plan. In a bounded run use mbd-pass run for write-design so its receipt is recorded.
