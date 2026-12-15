@@ -1,6 +1,7 @@
 """Record ordinary work without claiming the issue or granting approval."""
 import argparse
 from dataclasses import replace
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -15,7 +16,7 @@ ISSUE = re.compile(r"[A-Za-z][A-Za-z0-9_]*-[0-9]+")
 FIELDS = ("goal", "decisions", "changes", "checks", "blockers", "next")
 HEADER = "## MBD work note"
 PRIVATE = re.compile(
-    r"(?i)(?:\b(?:password|secret|token|api[_-]?key)\s*[:=]|\bbearer\s+|"
+    r"(?i)(?:\b(?:[\w.-]+[._-])?(?:password|secret|token|api[_-]?key|access[_-]?key)[\"']?\s*[:=]|\bbearer\s+|"
     r"-----BEGIN [^\n]*PRIVATE KEY|\b(?:ghp_|github_pat_|sk-)[\w-]{12,}|"
     r"@\w|/(?:Users|home)/|[A-Z]:[\\/]Users[\\/]|https?://[^/\s]+@)"
 )
@@ -49,10 +50,28 @@ def create(api, title, goal):
 def brief(api):
     task = api.read_task()
     rows = api.read_roots(task["id"])
-    notes = [r["content"] for r in rows if isinstance(r, dict) and r.get("issue_id") == task["id"]
-             and isinstance(r.get("content"), str) and r["content"].startswith(HEADER + "\n")]
+    candidates = []
+    for row in rows:
+        if (not isinstance(row, dict) or row.get("issue_id") != task["id"]
+                or not isinstance(row.get("content"), str)
+                or not row["content"].startswith(HEADER + "\n")):
+            continue
+        try:
+            created = datetime.fromisoformat(row["created_at"]).astimezone(timezone.utc)
+        except (KeyError, ValueError, TypeError) as exc:
+            raise ReadError("invalid_response") from exc
+        candidates.append((created, canonical_uuid(row.get("id"), "invalid_receipt"), row))
+    notes = []
+    for _, record_id, row in sorted(candidates, key=lambda x: x[:2])[-5:]:
+        if row.get("content_truncated"):
+            row = api.read_record(task["id"], record_id)
+            if (row.get("issue_id") != task["id"] or row.get("content_truncated")
+                    or not isinstance(row.get("content"), str)
+                    or not row["content"].startswith(HEADER + "\n")):
+                raise ReadError("invalid_response")
+        notes.append(row["content"])
     return json.dumps({"issue": api.binding.issue, "title": task["title"],
-                       "description": task.get("description", ""), "notes": notes[-5:]}, ensure_ascii=False)
+                       "description": task.get("description", ""), "notes": notes}, ensure_ascii=False)
 
 
 def note(api, args):

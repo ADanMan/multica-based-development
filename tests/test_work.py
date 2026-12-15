@@ -23,7 +23,7 @@ class WorkTests(unittest.TestCase):
                      "--decisions", "Preserve order", "--changes", "No edits",
                      "--checks", "Empty export failed", "--blockers", "Missing header",
                      "--next", "Move writeheader"]
-        self.row = dict(id=str(uuid4()), issue_id=self.task["id"], revision=1)
+        self.row = dict(id=str(uuid4()), issue_id=self.task["id"], revision=1, created_at="2026-01-01T00:00:00Z")
         self.calls = []
         self.rows = []
 
@@ -107,3 +107,31 @@ class WorkTests(unittest.TestCase):
             self.invoke(self.note[:-1]+[value], 1)
             self.invoke(self.new[:-1]+[value], 1)
         self.assertFalse(self.calls)
+
+    def test_prefixed_and_quoted_assignments_never_leave_the_process(self):
+        for text in ("GITHUB_TOKEN=example", "DB_PASSWORD=example", '{"password":"example"}',
+                     "client_secret: demo", "AWS_SECRET_ACCESS_KEY=demo"):
+            with self.subTest(text=text):
+                self.invoke(self.note[:-1]+[text], 1)
+                self.invoke(self.new[:-1]+[text], 1)
+        self.assertFalse(self.calls)
+
+    def test_last_five_across_orderings(self):
+        self.rows = [dict(self.row, content=f"## MBD work note\n\n{i}", id=str(uuid4()),
+                          created_at=f"2026-01-0{i}T12:00:00Z") for i in range(1,7)]
+        expected = [r["content"] for r in self.rows[1:]]
+        for order in (self.rows, self.rows[::-1]):
+            self.rows = order
+            self.assertEqual(json.loads(self.invoke(["--issue", "TEST-8", "brief"]))["notes"], expected)
+
+    def test_expand_truncated_summary(self):
+        full = "## MBD work note\n\n" + "detail " * 120 + "Next action"
+        self.rows = [dict(self.row, content=full[:50], content_truncated=True)]
+        original = self.remote
+        def read(*args, **kwargs):
+            if "--thread" in args:
+                self.assertIn("--full", args)
+                return [dict(self.row, content=full)]
+            return original(*args, **kwargs)
+        self.remote = read
+        self.assertEqual(json.loads(self.invoke(["--issue", "TEST-8", "brief"]))["notes"], [full])
