@@ -1,73 +1,58 @@
-# What happens when you ask about a bug?
+# From a plain-English request to a Multica work note
 
-[Open the interactive walkthrough locally](walkthrough.html) after downloading the source. GitHub displays the HTML source. The same screenshots appear below.
+This run used OpenCode on macOS with a local Qwen model, the [stock v0.2.0 command](https://github.com/ADanMan/multica-based-development/blob/v0.2.0/.opencode/commands/mbd.md) and a configured self-hosted Multica project. The screenshots show the same session and issue, cropped to keep account and workspace details private.
 
-We ran this on macOS with OpenCode 1.19.6, a local Qwen model and self-hosted Multica. These light-mode screenshots are cropped to keep account and workspace details private. MSPD-13 is a synthetic issue with a real Git checkout and a deliberately broken CSV exporter.
+![A request in OpenCode, two verified files and a note on MSPD-25](images/workflow.svg)
 
-## 1. Choose the project command
+For a step-by-step view, open [walkthrough.html](walkthrough.html) locally from a checkout of this branch. Use the arrow keys or select a step. GitHub displays the HTML source.
 
-The [CSV example](../examples/opencode/mbd.md) gives this project a shortcut to the plugin’s verification skill. The operator has already configured the issue, approved plan, checkpoint and trusted test policy.
+## 1. Ask in OpenCode
 
-![OpenCode lists the CSV command and the verification skill](images/menu.png)
+Type `/mbd` and select the project command.
 
-## 2. Ask the question
+![OpenCode suggests the installed MBD command](images/picker.png)
 
-> /mbd MSPD-13 Do empty CSV exports still include the headers? Check column order too.
+> /mbd Check both release downloads against SHA256SUMS. Do they match?
 
-![The entire request in the OpenCode composer](images/ask.png)
+![The complete request in OpenCode](images/prompt.png)
 
-The issue ID selects the destination. The project command supplies the instructions for running checks and saving results. The person asking the question never needs to mention Multica.
+The question contains no issue ID, destination or instruction to save anything. The project settings supply the destination.
 
-## 3. Follow the checks
+## 2. Watch the agent create the issue
 
-OpenCode loaded [mbd-verification-before-completion](../plugins/mbd/skills/mbd-verification-before-completion/SKILL.md), read the [tests](../examples/csv/test_export.py) and [implementation](../examples/csv/export.py), and ran both checks against the checkpoint. Each verification saved a record. The second test exited with code 1 and returned a record ID, so the agent could still share the failure.
+The agent chose a title and described what would count as a complete answer. MBD created the issue, read it back and confirmed **MSPD-25**. The command below came from the agent.
 
-![The skill, source inspection, two verification commands and report publication](images/checks.png)
+![OpenCode shows the issue creation and the ID returned by Multica](images/created.png)
 
-## 4. Read the answer
+## 3. Check the actual files
 
-An empty export should contain the requested column names in order. The exporter only calls `writeheader()` when records exist. The agent identified the cause and suggested moving that call. The request was to check behavior, so the code stayed unchanged.
+The agent ran `shasum -a 256 -c SHA256SUMS` on the released plugin ZIP and Python wheel. Both files returned `OK`. It saved a note and answered the question in OpenCode.
 
-![The agent identifies the missing header and suggests a fix](images/answer.png)
+![Two OK results, the note command and the agent’s reply](images/checked.png)
 
-## 5. Pick up the work in Multica
+## 4. Open the same issue in Multica
 
-The final command posted the report and checked the saved text. A second run on the same checkpoint reused the existing records. Both the agent response and the issue show commit `4e81016d43d0`. CSV-02 stays open.
+The title and acceptance criteria came from step 2. Compare the issue ID with the one in the agent’s reply.
 
-![Multica shows both verification outcomes and the sender’s evidence](images/multica-light.jpg)
+![Multica shows MSPD-25 and its original goal](images/issue.jpg)
 
-The issue holds the checkpoint, checks, outcomes and report. The explanation and suggested fix stayed in the chat. The report grants no approval. Git carries the source.
+## 5. Read the result without the chat
 
-## Configure the CSV example
+The agent recorded the goal, decisions, changes, checks, blockers and next step. MBD read back the saved comment. We also checked it separately through Multica CLI. The issue stayed in Todo. A successful check does not close an issue.
 
-The standard v0.1.0 shortcut takes one issue ID and shares the latest report. This optional example uses the same command name for a specific pair of CSV checks. Use a separate OpenCode configuration without another `/mbd` command. It does not interpret arbitrary development requests.
+![Multica shows the command, both filenames, short hashes and exit code](images/note.jpg)
 
-1. [Install the CLI and connect your project](../README.md#installation). Use your own approved CSV checkpoint and clean checkout containing both Python files at its root. The offline example alone cannot publish to Multica.
-2. From the MBD source root, copy the example and the packaged skill into a fresh OpenCode configuration outside the tested checkout.
+## Try it with the release files
+
+1. [Install MBD and connect a project](../README.md#installation). Use the default OpenCode command. A new request creates a real issue in the configured project.
+2. Download `mbd-plugins-0.2.0.zip`, `multica_based_development-0.2.0-py3-none-any.whl` and `SHA256SUMS` from the [v0.2.0 release](https://github.com/ADanMan/multica-based-development/releases/tag/v0.2.0). Keep all three files together.
+3. Open that folder in OpenCode and submit the request from step 1. Review permissions for the intended project, commands and returned issue ID.
+4. Open the returned issue. Compare the filenames and the result with your own terminal output.
 
 ```sh
-export XDG_CONFIG_HOME="$(mktemp -d)"
-mkdir -p "$XDG_CONFIG_HOME/opencode/commands" "$XDG_CONFIG_HOME/opencode/skills"
-cp examples/opencode/mbd.md "$XDG_CONFIG_HOME/opencode/commands/"
-cp -R plugins/mbd/skills/mbd-verification-before-completion "$XDG_CONFIG_HOME/opencode/skills/"
+shasum -a 256 -c SHA256SUMS
 ```
 
-3. In the parent directory of the tested checkout, create an operator-controlled `checks.json`. Set the absolute checkout path and review both tests before running them.
+On Linux, use `sha256sum -c SHA256SUMS`. A match means the files agree with the checksum list. It does not establish who published the files.
 
-```json
-{
-  "checkout": "/absolute/path/to/csv-export",
-  "checks": {
-    "column-order": {"criterion": "CSV-01", "unittest": "test_export.ExportTests.test_column_order"},
-    "empty-export": {"criterion": "CSV-02", "unittest": "test_export.ExportTests.test_empty_export"}
-  }
-}
-```
-
-4. Start OpenCode from that checkout in the same shell. Allow the skill and the four commands listed in the example for your issue. Replace MSPD-13 with your ID. The two verify commands and share-report write to the issue. Stop on missing receipts or a changed checkpoint.
-
-## Other runs
-
-- **MSPD-20** tracked development of the report command itself. Codex on a Pixel implemented the first version. Codex on Mac ran 78 tests at [4c53790](https://github.com/ADanMan/multica-based-development/commit/4c53790). OpenCode read the result in a fresh session using a project-specific helper.
-- **MSPD-19** tracked a separate [CSV fix](../examples/fixed_export.py). Codex on Pixel changed the exporter. Claude Code on Mac reproduced both passing tests after an operator transferred the code via Git.
-- **Signed handoff pilot** ran from Claude Code on Mac to Codex on Debian on a Pixel 8 Pro and back. A temporary ADB relay connected the Pixel to Multica CLI on Mac. MBD, Git and tests ran on each device. The relay is outside the package.
+[Continue by ID or recover an interrupted write](work.md) · [Earlier CSV walkthrough](https://github.com/ADanMan/multica-based-development/blob/v0.1.0/docs/scenario.md)

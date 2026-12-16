@@ -6,18 +6,33 @@ MBD is a plugin with five skills for Claude Code and Codex. Its Python CLI also 
 
 [Install](#installation) · [Walk through the screenshots](docs/scenario.md) · [Try it offline](#try-it-offline) · [Explore the five skills](#one-plugin-five-skills)
 
-## Start with a request
+## One request in OpenCode, one shared issue in Multica
 
-In OpenCode, use the installed command in a [configured project](#connect-a-project).
+We put the two [v0.2.0 release packages](https://github.com/ADanMan/multica-based-development/releases/tag/v0.2.0) and their checksum file in a folder. With the project already connected, this was the entire request.
+
+![OpenCode prompt — /mbd Check both release downloads against SHA256SUMS. Do they match?](docs/images/prompt.png)
+
+**1 · The agent creates MSPD-25.** It turns the question into a title, goal and acceptance criteria. Multica returns the ID.
+
+![OpenCode confirms the new Multica issue MSPD-25](docs/images/created.png)
+
+**2 · The agent checks the files.** Both the plugin ZIP and the Python wheel match. OpenCode shows the two results and confirms it saved a note.
+
+![OpenCode runs shasum on the v0.2.0 downloads and reports both OK](docs/images/checked.png)
+
+**3 · A teammate opens Multica.** The same issue holds the original goal and the result. The agent wrote both during this run without a second prompt.
+
+![Multica issue MSPD-25 with its title and acceptance criteria](docs/images/issue.jpg)
+![The saved work note lists the goal, decisions, files, checks, blockers and next step](docs/images/note.jpg)
+
+[Follow the full run](docs/scenario.md) · [Reproduce the check](docs/scenario.md#try-it-with-the-release-files) · [Connect your project](#connect-a-project)
+
+## Continue in another session
+
+Use the ID your agent returned. A teammate could follow up with this request.
 
 ```text
-/mbd Count the skills in the skills folder. List their names and what each does in one line.
-```
-
-The agent creates an issue, confirms the saved goal, inspects the files and records the result. Take the returned ID into a new session. For example, if the issue was DEMO-21, ask the next question like this.
-
-```text
-/mbd DEMO-21 Which skill disables automatic invocation? Check the file headers.
+/mbd MSPD-25 Which files did we check, and how can I repeat the check?
 ```
 
 | Input after the shortcut | What happens |
@@ -33,28 +48,6 @@ Each work note covers the goal, decisions, changes, checks, blockers and next ac
 **What gets shared.** The skill asks the agent for concise summaries. The CLI rejects some common credential patterns, personal paths and addresses. This filter cannot guarantee privacy. Use a project with an appropriate audience, review sensitive summaries and avoid pasting private data into requests. Only use trusted checkouts. An interrupted agent can leave an issue without a final note. There is no background chat recorder.
 
 [CLI commands and recovery](docs/work.md) · [Five skills](#one-plugin-five-skills)
-
-## Earlier CSV walkthrough
-
-![OpenCode takes a question, the MBD skill runs two checks, and Multica keeps both results](docs/images/workflow.svg)
-
-### Does an empty CSV still have headers?
-
-**1 · Ask in OpenCode.** In this project, [a CSV command](examples/opencode/mbd.md) connects `/mbd` to the verification skill. The user supplies an issue ID and a question. The command handles recording the results.
-
-![The user asks about empty exports and column order in OpenCode](docs/images/ask.png)
-
-**2 · Watch the agent check the code.** OpenCode reads the exporter and its tests, runs both checks and publishes a summary.
-
-![OpenCode loads the verification skill and runs the checks](docs/images/checks.png)
-
-**3 · Open the same issue in Multica.** Column order passed. The empty export lost its header. The next developer can see which check failed and which commit to use.
-
-![The Multica comment records both results at commit 4e81016d43d0](docs/images/multica-light.jpg)
-
-[See the agent’s answer and reproduce the setup](docs/scenario.md) · [Inspect the failing test](examples/csv/test_export.py)
-
-These screenshots show the earlier v0.1.0 project example. Version 0.2.0 accepts ordinary requests directly. The optional CSV shortcut has a narrower scope and uses the same command name.
 
 ## One plugin, five skills
 
@@ -122,7 +115,7 @@ mkdir -p "$project/.opencode/commands"
 cp -n mbd-plugins/.opencode/commands/mbd.md "$project/.opencode/commands/mbd.md"
 ```
 
-[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and describe the task. If you have an older command, review the diff and replace it manually. The copy above skips existing files. Allow only the specific command you intend to run. To run the CSV checks from a question, follow the [project example](docs/scenario.md#configure-the-csv-example) in a separate checkout.
+[Connect a project](#connect-a-project) and restart OpenCode with the virtual environment on PATH. Select `/mbd` and describe the task. If you have an older command, review the diff and replace it manually. The copy above skips existing files. Allow only the specific command you intend to run. The [release walkthrough](docs/scenario.md) uses this command unchanged.
 
 ### Claude Code
 
